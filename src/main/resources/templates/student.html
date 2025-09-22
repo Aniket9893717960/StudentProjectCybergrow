@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Management</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background-color: #f4f4f9; }
+        h1, h2 { color: #333; }
+        .container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #007bff; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        .actions { display: flex; gap: 10px; }
+        .btn { padding: 5px 10px; border: none; border-radius: 4px; color: white; text-decoration: none; cursor: pointer; }
+        .btn-update { background-color: #ffc107; }
+        .btn-delete { background-color: #dc3545; }
+        .student-details { margin-top: 20px; padding: 15px; border: 1px solid #ddd; border-radius: 6px; background: #fff3cd; }
+        .pagination { margin-top: 20px; display: flex; justify-content: center; align-items: center; }
+        .pagination a, .pagination span { margin: 0 10px; text-decoration: none; color: #007bff; font-weight: bold; }
+        .pagination a.disabled { color: #ccc; pointer-events: none; }
+        form { margin-bottom: 30px; }
+        form input { padding: 8px; margin-right: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        form button { padding: 8px 15px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Student Management System</h1>
+
+    <!-- Form to Add a New Student -->
+    <h2>Add New Student</h2>
+    <form th:action="@{/students/add}" th:object="${newStudent}" method="post" enctype="multipart/form-data">
+        <input type="text" th:field="*{name}" placeholder="Enter student name..." required>
+        <input type="number" th:field="*{age}" placeholder="Enter age..." required>
+        <input type="file" name="file" accept="image/*">
+        <button type="submit">Add Student</button>
+    </form>
+
+    <!-- Sorting Form -->
+    <h2>Sort Students</h2>
+    <form th:action="@{/students/sort}" method="get">
+        <input type="hidden" name="page" value="1"/>
+        <input type="hidden" name="size" value="5"/>
+
+        <label for="sortField">Sort By:</label>
+        <select name="sortField" id="sortField">
+            <option value="name" th:selected="${sortField == 'name'}">Name</option>
+            <option value="age" th:selected="${sortField == 'age'}">Age</option>
+        </select>
+
+        <label for="sortDir">Order:</label>
+        <select name="sortDir" id="sortDir">
+            <option value="asc" th:selected="${sortDir == 'asc'}">Ascending</option>
+            <option value="desc" th:selected="${sortDir == 'desc'}">Descending</option>
+        </select>
+
+        <button type="submit">Sort</button>
+    </form>
+
+
+    <!-- Table of Students -->
+    <h2>Student List</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Age</th>
+            <th>Actions</th>
+            <th>Photo</th>
+        </tr>
+        </thead>
+        <tbody>
+        <!-- Iterate over the list of students for the current page -->
+        <tr th:each="student : ${students}">
+            <td>
+                <!-- This link now passes the current page and the ID to view -->
+                <a th:href="@{/students(page=${currentPage}, size=5, viewId=${student.id})}" th:text="${student.id}">1</a>
+            </td>
+            <td th:text="${student.name}">Test Student</td>
+            <td th:text="${student.age}">21</td>
+            <td class="actions">
+                <a th:href="@{/students/edit/{id}(id=${student.id})}" class="btn btn-update">Update</a>
+                <form th:action="@{/students/delete/{id}(id=${student.id})}" method="post">
+                    <button type="submit" class="btn btn-delete">Delete</button>
+                </form>
+            </td>
+            <td>
+                <img th:if="${student.image != null}"
+                     th:src="@{/students/image/{id}(id=${student.id})}"
+                     style="width:60px; height:60px; border-radius:50%; object-fit:cover;">
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <!-- Pagination Controls -->
+    <div class="pagination" th:if="${totalPages > 1}">
+        <!-- Previous Page Link -->
+        <a th:href="@{/students(page=${currentPage - 1}, size=5)}"
+           th:classappend="${currentPage == 1} ? 'disabled' : ''">
+            &laquo; Previous
+        </a>
+
+        <!-- Page Number Indicator -->
+        <span>
+             Page <span th:text="${currentPage}"></span> of <span th:text="${totalPages}"></span>
+         </span>
+
+        <!-- Previous Page Link -->
+        <a th:href="@{/students/sort(page=${currentPage - 1}, size=${size}, sortField=${sortField}, sortDir=${sortDir})}"
+           th:classappend="${currentPage == 1} ? 'disabled' : ''">
+            &laquo; Previous
+        </a>
+
+        <!-- Next Page Link -->
+        <a th:href="@{/students/sort(page=${currentPage + 1}, size=${size}, sortField=${sortField}, sortDir=${sortDir})}"
+           th:classappend="${currentPage == totalPages} ? 'disabled' : ''">
+            Next &raquo;
+        </a>
+
+    </div>
+
+    <!-- Student Details (only shown if a student is selected) -->
+    <div th:if="${selectedStudent}" class="student-details">
+        <h2>Student Details</h2>
+        <p><strong>ID:</strong> <span th:text="${selectedStudent.id}"></span></p>
+        <p><strong>Name:</strong> <span th:text="${selectedStudent.name}"></span></p>
+        <p><strong>Age:</strong> <span th:text="${selectedStudent.age}"></span></p>
+    </div>
+</div>
+
+</body>
+</html>
