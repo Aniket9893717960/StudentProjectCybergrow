@@ -1,60 +1,49 @@
 package com.example.config;
 
 import com.example.repository.StudentRepository;
+import com.example.security.JwtAuthenticationFilter;
 import com.example.service.CustomStudentDetailsService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.crypto.password.NoOpPasswordEncoder;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return NoOpPasswordEncoder.getInstance();
+        return new BCryptPasswordEncoder();
     }
 
-//    @Bean
-//    public CustomStudentDetailsService userDetailsService(StudentRepository studentRepo) {
-//        return new CustomStudentDetailsService(studentRepo);
-//    }
-
-
-
-//    @Bean
-//    public InMemoryUserDetailsManager userDetailsService() {
-//        UserDetails student = User.withUsername("name")
-//                .password("{noop}password") // {noop} = no encoding
-//                .roles("STUDENT")
-//                .build();
-//
-//        return new InMemoryUserDetailsManager(student);
-//    }
+    @Bean
+    public CustomStudentDetailsService userDetailsService(StudentRepository studentRepo) {
+        return new CustomStudentDetailsService(studentRepo);
+    }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
+        return authenticationConfiguration.getAuthenticationManager();
+    }
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
         http
-//                .csrf(csrf -> csrf.disable())
+                .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/students/*").permitAll()
+                        .requestMatchers("/auth/**").permitAll()
                         .anyRequest().authenticated()
                 )
-                //.formLogin(Customizer.withDefaults())
-                .formLogin(form -> form
-//                        .loginPage("/login")       // (if you have custom login page)
-                        .defaultSuccessUrl("/students/sort", true) // ✅ always redirect here
-                        .permitAll()
-                )
-                .httpBasic(Customizer.withDefaults());
-//                .formLogin(form -> form.disable()) // disable login form
-//                .httpBasic(httpBasic -> httpBasic.disable()); // disable basic auth
+                .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+
         return http.build();
     }
 }

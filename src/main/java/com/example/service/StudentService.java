@@ -3,8 +3,8 @@ package com.example.service;
 import com.example.model.Student;
 import com.example.repository.StudentRepository;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
@@ -13,16 +13,12 @@ import java.util.Optional;
 public class StudentService implements StudentServiceImpl {
 
     private final StudentRepository studentRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public StudentService(StudentRepository studentRepository) {
+    public StudentService(StudentRepository studentRepository, PasswordEncoder passwordEncoder) {
         this.studentRepository = studentRepository;
+        this.passwordEncoder = passwordEncoder;
     }
-
-//    public Page<Student> findPaginated(int pageNo, int pageSize) {
-//        Pageable pageable = PageRequest.of(pageNo, pageSize);
-//        return studentRepository.findAll(pageable);
-//    }
-
 
     public Page<Student> SearchByfindPaginated(Pageable pageable) {
         return studentRepository.findAll(pageable);
@@ -33,6 +29,7 @@ public class StudentService implements StudentServiceImpl {
     }
 
     public void save(Student student) {
+        student.setPassword(passwordEncoder.encode(student.getPassword()));
         studentRepository.save(student);
     }
 
